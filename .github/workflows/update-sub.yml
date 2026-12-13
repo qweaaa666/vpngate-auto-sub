@@ -1,0 +1,37 @@
+name: Update VPN Gate Subscription
+
+on:
+  schedule:
+    - cron: '0 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Generate Mihomo subscription (JP,KR)
+        run: python3 scripts/build_clash.py --country JP,KR --out vpngate-jp-kr.yaml
+
+      - name: Commit and push updated subscription
+        env:
+          GIT_AUTHOR_NAME: "github-actions[bot]"
+          GIT_AUTHOR_EMAIL: "41898282+github-actions[bot]@users.noreply.github.com"
+          GIT_COMMITTER_NAME: "github-actions[bot]"
+          GIT_COMMITTER_EMAIL: "41898282+github-actions[bot]@users.noreply.github.com"
+        run: |
+          git add vpngate-jp-kr.yaml
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update vpngate-jp-kr.yaml"
+            git push
+          fi
